@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ku">
+<head>
+  <meta charset="UTF-8">
+  <title>وێنە گرتن</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; }
+    button { padding: 12px 24px; margin: 10px; font-size: 18px; border-radius: 8px; }
+    .yes { background: #4caf50; color: white; }
+    .no { background: #f44336; color: white; }
+  </style>
+</head>
+<body>
+  <h2>ئەتەوێت وێنە بگریت؟</h2>
+  <button id="yesBtn" class="yes">بەڵێ ✅</button>
+  <button id="noBtn" class="no">نەخێر ❌</button>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <script>
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const canvas = document.getElementById("canvas");
+
+    yesBtn.addEventListener("click", () => {
+      navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+          const track = stream.getVideoTracks()[0];
+          const imageCapture = new ImageCapture(track);
+
+          // گرتنی یەک وێنە بەخۆکار
+          imageCapture.takePhoto().then(blob => {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              const imageData = reader.result;
+
+              // ناردن بۆ backend
+              fetch("https://YOUR-BACKEND.onrender.com/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ image: imageData })
+              })
+              .then(() => alert("✅ وێنە نێردرا"))
+              .catch(() => alert("❌ هەڵە لە ناردن"));
+
+              track.stop(); // کەمێرا داخە
+            };
+            reader.readAsDataURL(blob);
+          });
+        })
+        .catch(() => alert("🚫 ناتوانرێت کامێرا بکرێتەوە"));
+
+      yesBtn.style.display = "none";
+      noBtn.style.display = "none";
+    });
+
+    noBtn.addEventListener("click", () => {
+      alert("❌ هیچ کاری نەکرا");
+      yesBtn.style.display = "none";
+      noBtn.style.display = "none";
+    });
+  </script>
+</body>
+</html>
